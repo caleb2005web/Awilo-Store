@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AwiloStore</title>
+
+    <script src="https://unpkg.com/backendless/dist/backendless.min.js"></script>
+
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: Arial;
+        background: #f4f4f4;
+      }
+
+      /* HEADER */
+      header {
+        background: #1f3d2b;
+        color: white;
+        padding: 15px;
+        text-align: center;
+      }
+      header h1 {
+        margin: 0;
+      }
+      header p {
+        margin: 4px 0;
+        font-size: 14px;
+        opacity: 0.9;
+      }
+
+      /* CATEGORY BAR */
+      .top-categories {
+        display: flex;
+        overflow-x: auto;
+        gap: 10px;
+        padding: 10px;
+        background: white;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+      }
+      .top-categories button {
+        flex-shrink: 0;
+        padding: 10px 18px;
+        border: none;
+        border-radius: 20px;
+        background: #e0e0e0;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.2s;
+      }
+      .top-categories button.active-cat {
+        background: #1f3d2b;
+        color: white;
+      }
+
+      /* SECTIONS */
+      .section {
+        display: none;
+        padding: 15px;
+      }
+      .visible {
+        display: block;
+      }
+
+      /* PRODUCTS */
+      .products {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 15px;
+      }
+      .card {
+        background: white;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+      }
+      .card img {
+        width: 100%;
+        height: 180px;
+        object-fit: cover;
+      }
+      .card .info {
+        padding: 10px;
+      }
+      .card button {
+        width: 100%;
+        border: none;
+        padding: 10px;
+        background: #1f3d2b;
+        color: white;
+        cursor: pointer;
+      }
+
+      /* CART */
+      .cart-item {
+        background: white;
+        padding: 10px;
+        margin-bottom: 10px;
+        border-radius: 8px;
+      }
+
+      /* ADMIN */
+      .admin-form input,
+      .admin-form select,
+      .admin-form textarea {
+        width: 100%;
+        padding: 8px;
+        margin: 6px 0;
+      }
+
+      /* BOTTOM NAV */
+      .bottom-nav {
+        position: fixed;
+        bottom: 0;
+        width: 100%;
+        display: flex;
+        justify-content: space-around;
+        background: white;
+        border-top: 1px solid #ddd;
+      }
+      .bottom-nav button {
+        flex: 1;
+        padding: 12px;
+        border: none;
+        background: none;
+        font-weight: bold;
+      }
+      .bottom-nav button.active {
+        color: #1f3d2b;
+      }
+
+      /* CART BADGE */
+      #cartCount {
+        background: red;
+        color: white;
+        border-radius: 50%;
+        padding: 2px 6px;
+        font-size: 12px;
+      }
+
+      /* BUTTON FEEDBACK */
+      button {
+        transition: 0.2s;
+      }
+      button:active {
+        transform: scale(0.96);
+        filter: brightness(0.9);
+      }
+    </style>
+  </head>
+
+  <body>
+    <header>
+      <h1>🛒 AwiloStore</h1>
+      <p>Quality furniture • Stylish living • Delivered with ease</p>
+    </header>
+
+    <!-- CATEGORY BAR -->
+    <div class="top-categories">
+      <button class="active-cat" onclick="loadCategory('all',this)">All</button>
+      <button onclick="loadCategory('Beds',this)">Beds</button>
+      <button onclick="loadCategory('Tables',this)">Tables</button>
+      <button onclick="loadCategory('Wardrobes',this)">Wardrobes</button>
+      <button onclick="loadCategory('Sofas',this)">Sofas</button>
+      <button onclick="loadCategory('Dining',this)">Dining</button>
+    </div>
+
+    <!-- PRODUCTS -->
+    <div id="productsPage" class="section visible">
+      <h3 id="catTitle">All Products</h3>
+      <div id="products" class="products"></div>
+    </div>
+
+    <!-- CART -->
+    <div id="cartPage" class="section">
+      <h3>Your Cart</h3>
+      <div id="cartItems"></div>
+      <button
+        onclick="sendOrder()"
+        style="
+          padding: 12px;
+          width: 100%;
+          background: #25d366;
+          color: white;
+          border: none;
+        "
+      >
+        Send Order via WhatsApp
+      </button>
+    </div>
+
+    <!-- ADMIN -->
+    <div id="adminPage" class="section">
+      <h3>Admin Login</h3>
+      <input id="adminEmail" placeholder="Email" />
+      <input id="adminPassword" type="password" placeholder="Password" />
+      <button onclick="adminLogin()">Login</button>
+
+      <div id="adminPanel" style="display: none">
+        <h4>Add Product</h4>
+        <div class="admin-form">
+          <input id="pName" placeholder="Name" />
+          <select id="pCat">
+            <option>Select Product</option>
+            <option>Beds</option>
+            <option>Tables</option>
+            <option>Wardrobes</option>
+            <option>Sofas</option>
+            <option>Dining</option>
+          </select>
+          <input id="pPrice" type="number" placeholder="Price" />
+          <textarea id="pDesc" placeholder="Description"></textarea>
+          <input id="pImg" type="file" accept="image/*" />
+          <button onclick="addProduct()">Add Product</button>
+        </div>
+
+        <h4>Available Products</h4>
+        <div id="adminProducts"></div>
+      </div>
+    </div>
+
+    <!-- BOTTOM NAV -->
+    <div class="bottom-nav">
+      <button class="active" onclick="nav('productsPage',this)">Home</button>
+      <button onclick="nav('cartPage',this)">
+        Cart <span id="cartCount">0</span>
+      </button>
+      <button onclick="nav('adminPage',this)">Admin</button>
+    </div>
+
+    <script>
+      Backendless.initApp(
+        "DA7421C7-7E26-414C-9674-460C1D633E2D",
+        "6BEFA228-0829-4B1E-8A44-E1253E79835D"
+      );
+
+      let cart = [];
+
+      /* NAV */
+      function nav(id, btn) {
+        document
+          .querySelectorAll(".section")
+          .forEach((s) => s.classList.remove("visible"));
+        document.getElementById(id).classList.add("visible");
+        document
+          .querySelectorAll(".bottom-nav button")
+          .forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        if (id === "cartPage") renderCart();
+      }
+
+      /* LOAD PRODUCTS */
+      async function loadCategory(cat, btn) {
+        document
+          .querySelectorAll(".top-categories button")
+          .forEach((b) => b.classList.remove("active-cat"));
+        btn.classList.add("active-cat");
+
+        let query = {};
+        catTitle.innerText = cat === "all" ? "All Products" : cat;
+        if (cat !== "all") query.where = `category='${cat}'`;
+
+        const list = await Backendless.Data.of("Products").find(query);
+        products.innerHTML = "";
+        list.forEach((p) => {
+          products.innerHTML += `
+      <div class="card">
+        <img src="${p.image}">
+        <div class="info">
+          <b>${p.name}</b><br>
+          <small>${p.description}</small><br>
+          <b>KES ${p.price}</b>
+        </div>
+        <button onclick="addCart('${p.objectId}','${p.name}',${p.price})">
+          Add to Cart
+        </button>
+      </div>`;
+        });
+      }
+
+      /* CART */
+      function updateCartBadge() {
+        cartCount.innerText = cart.reduce((t, i) => t + i.qty, 0);
+      }
+      function addCart(id, name, price) {
+        const f = cart.find((i) => i.id === id);
+        f ? f.qty++ : cart.push({ id, name, price, qty: 1 });
+        updateCartBadge();
+        renderCart();
+      }
+      function renderCart() {
+        cartItems.innerHTML = "";
+        if (!cart.length) {
+          cartItems.innerHTML = "<p>Cart is empty</p>";
+          updateCartBadge();
+          return;
+        }
+        cart.forEach((i, x) => {
+          cartItems.innerHTML += `
+      <div class="cart-item">
+        <b>${i.name}</b><br>
+        Qty: ${i.qty} | KES ${i.price * i.qty}<br>
+        <button onclick="removeFromCart(${x})">Remove</button>
+      </div>`;
+        });
+        updateCartBadge();
+      }
+      function removeFromCart(i) {
+        cart.splice(i, 1);
+        renderCart();
+      }
+
+      /* WHATSAPP */
+      function sendOrder() {
+        if (!cart.length) {
+          alert("Cart is empty");
+          return;
+        }
+        let msg = "🛒 *AwiloStore Order*%0A%0A";
+        let total = 0;
+        cart.forEach((i) => {
+          msg += `${i.name} x${i.qty} = KES ${i.price * i.qty}%0A`;
+          total += i.price * i.qty;
+        });
+        msg += `%0A*Total: KES ${total}*`;
+        window.open(`https://wa.me/254748627193?text=${msg}`);
+      }
+
+      /* ADMIN */
+      async function adminLogin() {
+        await Backendless.UserService.login(
+          adminEmail.value,
+          adminPassword.value,
+          true
+        );
+        adminPanel.style.display = "block";
+        loadAdminProducts();
+      }
+      async function addProduct() {
+        try {
+          if (!pImg.files.length) {
+            alert("Select image");
+            return;
+          }
+          const upload = await Backendless.Files.upload(
+            pImg.files[0],
+            "products",
+            true
+          );
+          await Backendless.Data.of("Products").save({
+            name: pName.value.trim(),
+            category: pCat.value,
+            price: Number(pPrice.value),
+            description: pDesc.value.trim(),
+            image: upload.fileURL,
+          });
+          alert("Product added");
+          loadCategory("all", document.querySelector(".top-categories button"));
+          loadAdminProducts();
+        } catch (e) {
+          console.error(e);
+          alert("Failed to add product");
+        }
+      }
+      async function loadAdminProducts() {
+        const list = await Backendless.Data.of("Products").find();
+        adminProducts.innerHTML = "";
+        list.forEach((p) => {
+          adminProducts.innerHTML += `
+      ${p.name}
+      <button onclick="Backendless.Data.of('Products').remove({objectId:'${p.objectId}'}).then(loadAdminProducts)">
+        Delete
+      </button><br>`;
+        });
+      }
+
+      /* INIT */
+      loadCategory("all", document.querySelector(".top-categories button"));
+    </script>
+  </body>
+</html>
